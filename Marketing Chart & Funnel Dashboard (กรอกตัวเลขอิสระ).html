@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marketing Chart & Funnel | ห้างหุ้นส่วนจำกัด ซี.ซี. เพสก์ คอนโทรล</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Prompt & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            orange: '#F97316',
+                            darkOrange: '#EA580C',
+                            lightOrange: '#FFF7ED',
+                            navy: '#0F172A',
+                            slateNavy: '#1E293B',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* ซ่อนลูกศรขึ้นลงใน input number เพื่อให้พิมพ์ตัวเลขอิสระได้สวยงาม */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        @media print {
+            .no-print { display: none !important; }
+            body { background-color: #FFFFFF !important; }
+            .shadow-md, .shadow-lg, .shadow-sm { box-shadow: none !important; border: 1px solid #CBD5E1 !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+
+    <!-- Toast Notification (แทนการใช้ alert) -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0 no-print">
+        <div class="bg-brand-navy text-white px-5 py-3 rounded-xl shadow-xl border-l-4 border-brand-orange flex items-center gap-3">
+            <i class="fa-solid fa-circle-check text-brand-orange text-lg"></i>
+            <span id="toastMessage" class="text-sm font-medium">บันทึกข้อมูลอัตโนมัติแล้ว</span>
+        </div>
+    </div>
+
+    <!-- Header แบรนด์ C.C. Pest Control -->
+    <header class="bg-brand-navy text-white shadow-lg border-b-4 border-brand-orange sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3.5 w-full md:w-auto">
+                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-orange to-brand-darkOrange flex items-center justify-center shadow-md shrink-0">
+                    <i class="fa-solid fa-shield-halved text-white text-2xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">ห้างหุ้นส่วนจำกัด ซี.ซี. เพสก์ คอนโทรล</h1>
+                        <span class="bg-brand-orange/20 text-orange-300 border border-brand-orange/40 text-[11px] font-semibold px-2.5 py-0.5 rounded-full">Marketing Chart & Funnel</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-300 mt-0.5 flex items-center gap-2">
+                        <span class="text-brand-orange font-semibold">"วางใจเรา เบาใจคุณ"</span>
+                        <span class="hidden sm:inline text-slate-500">|</span>
+                        <span class="text-[11px] text-emerald-400 flex items-center gap-1"><i class="fa-solid fa-cloud-arrow-up"></i> บันทึกข้อมูลอัตโนมัติ</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- ปุ่มควบคุมหลัก -->
+            <div class="flex flex-wrap items-center gap-2 no-print w-full md:w-auto justify-end">
+                <button onclick="resetAllData()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-rotate-left text-brand-orange"></i> ล้างค่า / รีเซ็ตเริ่มต้น
+                </button>
+                <button onclick="exportToCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-medium transition shadow flex items-center gap-1.5">
+                    <i class="fa-solid fa-file-csv"></i> Export CSV
+                </button>
+                <button onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-brand-orange hover:bg-brand-darkOrange text-white text-xs sm:text-sm font-medium transition shadow flex items-center gap-1.5">
+                    <i class="fa-solid fa-print"></i> พิมพ์ / บันทึก PDF
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- ===================================================================== -->
+        <!-- ส่วนที่ 1: KPI & Marketing Funnel Simulator (กรอกตัวเลขได้อิสระทั้งหมด) -->
+        <!-- ===================================================================== -->
+        <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-md border border-slate-200/80">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4 mb-5">
+                <div>
+                    <h2 class="text-lg font-bold text-brand-navy flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-brand-orange text-white flex items-center justify-center text-sm font-bold">1</span>
+                        จำลองตัวเลขการตลาดและผลกำไร (KPI & Marketing Funnel Simulator)
+                    </h2>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-0.5">พิมพ์ตัวเลขลงในช่องได้อิสระทุกช่อง (รองรับทั้งจำนวนเต็มและทศนิยม) ระบบจะคำนวณและบันทึกให้อัตโนมัติ</p>
+                </div>
+                <span class="text-xs font-medium bg-brand-lightOrange text-brand-darkOrange border border-orange-200 px-3 py-1 rounded-full self-start">
+                    <i class="fa-solid fa-pen-to-square mr-1"></i> แก้ไขตัวเลขได้อิสระ 100%
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- ฝั่งซ้าย: ช่องกรอกตัวเลขอิสระ 6 ช่อง (5 cols) -->
+                <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-3.5 content-start bg-slate-50 p-4 rounded-2xl border border-slate-200/70">
+                    <!-- 1. CPC -->
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-navy mb-1">ค่าคลิกเฉลี่ย CPC (บาท)</label>
+                        <div class="relative">
+                            <input type="text" inputmode="decimal" id="inCPC" data-key="cpc"
+                                class="free-num-input w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl font-bold text-brand-navy text-base focus:outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
+                                placeholder="25">
+                            <span class="absolute right-3 top-2.5 text-xs text-slate-400 font-medium">บาท</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1">Google Search เฉลี่ย 20-35 บ.</p>
+                    </div>
+
+                    <!-- 2. Lead Rate -->
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-navy mb-1">อัตราคนทักแชท/โทร (%)</label>
+                        <div class="relative">
+                            <input type="text" inputmode="decimal" id="inLeadRate" data-key="leadRate"
+                                class="free-num-input w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl font-bold text-brand-orange text-base focus:outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
+                                placeholder="12">
+                            <span class="absolute right-3 top-2.5 text-xs text-slate-400 font-medium">% จากคลิก</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1">สัดส่วนคนคลิกแล้วทัก LINE/โทร</p>
+                    </div>
+
+                    <!-- 3. Survey Rate -->
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-navy mb-1">อัตรานัดสำรวจหน้างาน (%)</label>
+                        <div class="relative">
+                            <input type="text" inputmode="decimal" id="inSurveyRate" data-key="surveyRate"
+                                class="free-num-input w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl font-bold text-brand-orange text-base focus:outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
+                                placeholder="50">
+                            <span class="absolute right-3 top-2.5 text-xs text-slate-400 font-medium">% จากทัก</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1">นัดเข้าตรวจพื้นที่ฟรี</p>
+                    </div>
+
+                    <!-- 4. Close Rate -->
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-navy mb-1">อัตราปิดการขาย (%)</label>
+                        <div class="relative">
+                            <input type="text" inputmode="decimal" id="inCloseRate" data-key="closeRate"
+                                class="free-num-input w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl font-bold text-emerald-600 text-base focus:outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
+                                placeholder="60">
+                            <span class="absolute right-3 top-2.5 text-xs text-slate-400 font-medium">% หน้างาน</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1">ปิดสัญญาหลังสำรวจหน้างาน</p>
+                    </div>
+
+                    <!-- 5. Deal Value -->
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-navy mb-1">มูลค่าสัญญาเฉลี่ย (บาท/ราย)</label>
+                        <div class="relative">
+                            <input type="text" inputmode="decimal" id="inDealValue" data-key="dealValue"
+                                class="free-num-input w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl font-bold text-brand-navy text-base focus:outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
+                                placeholder="3500">
+                            <span class="absolute right-3 top-2.5 text-xs text-slate-400 font-medium">บาท</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1">เช่น สัญญารายปี 3,500 บ. / เหยื่อ</p>
+                    </div>
+
+                    <!-- 6. Job Cost -->
+                    <div>
+                        <label class="block text-xs font-semibold text-brand-navy mb-1">ต้นทุนน้ำยา+ค่าแรง (บาท/งาน)</label>
+                        <div class="relative">
+                            <input type="text" inputmode="decimal" id="inJobCost" data-key="jobCost"
+                                class="free-num-input w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl font-bold text-slate-700 text-base focus:outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20"
+                                placeholder="1200">
+                            <span class="absolute right-3 top-2.5 text-xs text-slate-400 font-medium">บาท</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-1">ใช้คำนวณกำไรสุทธิหลังหักต้นทุน</p>
+                    </div>
+                </div>
+
+                <!-- ฝั่งขวา: การ์ดสรุปผลลัพธ์ + กราฟแท่งแนวนอน Marketing Funnel (7 cols) -->
+                <div class="lg:col-span-7 flex flex-col justify-between space-y-4">
+                    <!-- การ์ดสรุปผลลัพธ์ทางการเงิน (Financial & ROI Cards) -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="bg-slate-900 text-white p-3.5 rounded-xl border-b-4 border-brand-orange">
+                            <div class="text-[11px] text-slate-300">งบโฆษณารวม</div>
+                            <div id="outBudget" class="text-lg sm:text-xl font-bold text-white mt-0.5">฿12,000</div>
+                            <div class="text-[10px] text-orange-300 mt-0.5">ดึงจากตารางงบด้านล่าง</div>
+                        </div>
+
+                        <div class="bg-brand-lightOrange p-3.5 rounded-xl border border-orange-200">
+                            <div class="text-[11px] text-brand-darkOrange font-medium">ยอดขายรวม (Revenue)</div>
+                            <div id="outRevenue" class="text-lg sm:text-xl font-bold text-brand-navy mt-0.5">฿60,480</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">ความคุ้มทุน <span id="outROAS" class="font-bold text-brand-darkOrange">5.04x</span></div>
+                        </div>
+
+                        <div class="bg-emerald-50 p-3.5 rounded-xl border border-emerald-200">
+                            <div class="text-[11px] text-emerald-800 font-medium">กำไรสุทธิ (Net Profit)</div>
+                            <div id="outProfit" class="text-lg sm:text-xl font-bold text-emerald-700 mt-0.5">฿27,744</div>
+                            <div class="text-[10px] text-emerald-700/80 mt-0.5">หักค่าแอด + ต้นทุนงานแล้ว</div>
+                        </div>
+
+                        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                            <div class="text-[11px] text-slate-500 font-medium">ต้นทุนต่อลูกค้า (CAC)</div>
+                            <div id="outCAC" class="text-lg sm:text-xl font-bold text-brand-navy mt-0.5">฿694</div>
+                            <div class="text-[10px] text-slate-500 mt-0.5">ค่าแอดเฉลี่ยต่อ 1 สัญญา</div>
+                        </div>
+                    </div>
+
+                    <!-- แถบสรุปตัวเลข Funnel 4 ขั้นตอน -->
+                    <div class="grid grid-cols-4 gap-2 text-center bg-slate-50 p-2.5 rounded-xl border border-slate-200/70">
+                        <div>
+                            <div class="text-[11px] text-slate-500">1. คลิกโฆษณา</div>
+                            <div id="outClicks" class="text-sm sm:text-base font-bold text-brand-navy">480</div>
+                        </div>
+                        <div class="border-l border-slate-200">
+                            <div class="text-[11px] text-slate-500">2. ทักแชท/โทร</div>
+                            <div id="outLeads" class="text-sm sm:text-base font-bold text-brand-orange">57.6</div>
+                        </div>
+                        <div class="border-l border-slate-200">
+                            <div class="text-[11px] text-slate-500">3. นัดดูหน้างาน</div>
+                            <div id="outSurveys" class="text-sm sm:text-base font-bold text-brand-darkOrange">28.8</div>
+                        </div>
+                        <div class="border-l border-slate-200">
+                            <div class="text-[11px] text-slate-500">4. ปิดงานได้</div>
+                            <div id="outDeals" class="text-sm sm:text-base font-bold text-emerald-600">17.3 ราย</div>
+                        </div>
+                    </div>
+
+                    <!-- กราฟแท่งแนวนอน Marketing Funnel -->
+                    <div class="bg-white border border-slate-100 rounded-xl p-3 flex-1 min-h-[210px] relative">
+                        <canvas id="funnelChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- ส่วนที่ 2 & 3: งบประมาณรายช่องทาง (ซ้ายล่าง) + แผนงานรายสัปดาห์ (ขวาล่าง) -->
+        <!-- ===================================================================== -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- ส่วนที่ 2 (ซ้ายล่าง): กราฟสัดส่วนงบการตลาด & ตารางงบประมาณ (5 cols) -->
+            <section class="lg:col-span-5 bg-white rounded-2xl p-5 sm:p-6 shadow-md border border-slate-200/80 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+                        <h2 class="text-base sm:text-lg font-bold text-brand-navy flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-brand-navy text-white flex items-center justify-center text-sm font-bold">2</span>
+                            สัดส่วนงบประมาณการตลาด
+                        </h2>
+                        <button onclick="addChannel()" class="no-print px-3 py-1.5 rounded-xl bg-brand-orange hover:bg-brand-darkOrange text-white text-xs font-semibold transition shadow-sm flex items-center gap-1">
+                            <i class="fa-solid fa-plus"></i> เพิ่มช่องทาง
+                        </button>
+                    </div>
+
+                    <!-- กราฟวงกลม Doughnut Chart -->
+                    <div class="relative h-52 w-full flex items-center justify-center mb-4">
+                        <canvas id="budgetChart"></canvas>
+                    </div>
+
+                    <!-- ตารางแก้ไขชื่อช่องทางและงบประมาณได้อิสระ -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-600">
+                                    <th class="py-2 px-2.5 rounded-l-lg font-semibold">ช่องทางการตลาด (แก้ไขชื่อได้)</th>
+                                    <th class="py-2 px-2.5 text-right font-semibold w-28">งบ (บาท)</th>
+                                    <th class="py-2 px-2 text-right font-semibold w-14">%</th>
+                                    <th class="py-2 px-2 rounded-r-lg text-center w-9 no-print"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="channelTableBody" class="divide-y divide-slate-100">
+                                <!-- สร้างรายการผ่าน JavaScript -->
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-brand-navy text-white font-bold">
+                                    <td class="py-2.5 px-3 rounded-l-lg">รวมงบประมาณทั้งหมด</td>
+                                    <td id="tableTotalBudget" class="py-2.5 px-2.5 text-right text-brand-orange">฿12,000</td>
+                                    <td class="py-2.5 px-2 text-right text-xs">100%</td>
+                                    <td class="rounded-r-lg no-print"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="mt-4 bg-slate-50 border border-slate-200/80 rounded-xl p-3 text-xs text-slate-600">
+                    <i class="fa-solid fa-circle-info text-brand-orange mr-1"></i>
+                    <strong>คำแนะนำ:</strong> สำหรับงานกำจัดปลวก แนะนำเน้นงบหลักที่ <strong>Google Search Ads (Search Only)</strong> เพราะลูกค้าที่ค้นหาคำว่า "กำจัดปลวก" มีความต้องการเร่งด่วนและปิดงานง่ายที่สุด
+                </div>
+            </section>
+
+            <!-- ส่วนที่ 3 (ขวาล่าง): ตารางแผนงานการตลาดรายสัปดาห์ W1 - W4 (7 cols) -->
+            <section class="lg:col-span-7 bg-white rounded-2xl p-5 sm:p-6 shadow-md border border-slate-200/80 flex flex-col justify-between">
+                <div>
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3 mb-4">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-bold text-brand-navy flex items-center gap-2">
+                                <span class="w-7 h-7 rounded-lg bg-brand-orange text-white flex items-center justify-center text-sm font-bold">3</span>
+                                แผนปฏิบัติการตลาดรายสัปดาห์ (W1 - W4)
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-0.5">คลิกที่ข้อความเพื่อแก้ไขรายละเอียด และคลิกช่อง W1-W4 เพื่อติ๊กเลือกสัปดาห์</p>
+                        </div>
+                        <button onclick="addRoadmapItem()" class="no-print px-3.5 py-2 rounded-xl bg-brand-navy hover:bg-slate-800 text-white text-xs font-semibold transition shadow-sm flex items-center gap-1.5 self-start sm:self-auto">
+                            <i class="fa-solid fa-plus text-brand-orange"></i> เพิ่มแผนงาน
+                        </button>
+                    </div>
+
+                    <!-- ตารางแผนงานรายสัปดาห์ -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[600px]">
+                            <thead>
+                                <tr class="bg-brand-navy text-white text-xs">
+                                    <th class="py-2.5 px-3 rounded-tl-xl w-36">แคมเปญ / ช่องทาง</th>
+                                    <th class="py-2.5 px-3">รายละเอียดกิจกรรม / คีย์เวิร์ด</th>
+                                    <th class="py-2.5 px-1.5 text-center w-12">W1</th>
+                                    <th class="py-2.5 px-1.5 text-center w-12">W2</th>
+                                    <th class="py-2.5 px-1.5 text-center w-12">W3</th>
+                                    <th class="py-2.5 px-1.5 text-center w-12">W4</th>
+                                    <th class="py-2.5 px-2 text-center rounded-tr-xl w-10 no-print">ลบ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="roadmapTableBody" class="divide-y divide-slate-200 text-xs sm:text-sm">
+                                <!-- สร้างรายการผ่าน JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- กล่องสรุปจุดขายสำหรับทำแอดและตอบแชท -->
+                <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3 pt-4 border-t border-slate-100">
+                    <div class="bg-brand-lightOrange border border-orange-200 rounded-xl p-3">
+                        <div class="text-xs font-bold text-brand-darkOrange mb-1">
+                            <i class="fa-solid fa-magnifying-glass mr-1"></i> คีย์เวิร์ดทำเงิน (Google Search)
+                        </div>
+                        <p class="text-xs text-slate-700 leading-relaxed">
+                            "กำจัดปลวก", "ฉีดปลวก ราคา", "ระบบเหยื่อกำจัดปลวก", "บริษัทกำจัดปลวก กรุงเทพ", "กำจัดปลวก ใกล้ฉัน"
+                        </p>
+                    </div>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+                        <div class="text-xs font-bold text-brand-navy mb-1">
+                            <i class="fa-solid fa-bullhorn text-brand-orange mr-1"></i> ข้อความปิดการขาย (สโลแกนบริษัท)
+                        </div>
+                        <p class="text-xs text-slate-700 leading-relaxed">
+                            "สำรวจพื้นที่ประเมินราคาฟรี! ปลอดภัยต่อคนและสัตว์เลี้ยง รับประกันผลงาน <strong>วางใจเรา เบาใจคุณ</strong>"
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 text-center text-xs text-slate-400">
+        ห้างหุ้นส่วนจำกัด ซี.ซี. เพสก์ คอนโทรล (C.C. Pest Control Limited Partnership) — "วางใจเรา เบาใจคุณ"
+    </footer>
+
+    <script>
+        // =========================================================================
+        // 1. ข้อมูลเริ่มต้น (Default Data) & Storage Key
+        // =========================================================================
+        const STORAGE_KEY = 'cc_pest_control_marketing_v2';
+
+        const DEFAULT_STATE = {
+            metrics: {
+                cpc: '25',
+                leadRate: '12',
+                surveyRate: '50',
+                closeRate: '60',
+                dealValue: '3500',
+                jobCost: '1200'
+            },
+            channels: [
+                { id: 'ch_1', name: 'Google Search Ads (เน้นเฉพาะ Search อย่างเดียว)', budget: '6000', color: '#F97316' },
+                { id: 'ch_2', name: 'LINE Official Account (บรอดแคสต์/โปรโมชัน)', budget: '1500', color: '#10B981' },
+                { id: 'ch_3', name: 'Meta Ads (Facebook/IG พื้นที่กรุงเทพฯ-ปริมณฑล)', budget: '2000', color: '#0F172A' },
+                { id: 'ch_4', name: 'TikTok คลิปสั้นหน้างานจริง', budget: '1000', color: '#F59E0B' },
+                { id: 'ch_5', name: 'ลงพื้นที่แจกใบปลิว/ติดสติกเกอร์หมู่บ้าน', budget: '1500', color: '#64748B' }
+            ],
+            roadmap: [
+                {
+                    id: 'rm_1',
+                    campaign: 'Google Search Ads',
+                    detail: 'เปิดแคมเปญ Search Only เน้นคำค้นหา: กำจัดปลวก, ฉีดปลวก ราคา, ระบบเหยื่อปลวก พื้นที่กรุงเทพฯ-ปริมณฑล',
+                    weeks: [true, true, true, true]
+                },
+                {
+                    id: 'rm_2',
+                    campaign: 'LINE Official Account',
+                    detail: 'ตั้งค่า Rich Menu ปุ่มนัดสำรวจฟรี + บรอดแคสต์โปรโมชันสัญญาเริ่มต้น 3,500 บาท ช่วงต้นและกลางเดือน',
+                    weeks: [true, false, true, false]
+                },
+                {
+                    id: 'rm_3',
+                    campaign: 'Meta Ads (FB/IG)',
+                    detail: 'ยิงแอดรูปภาพเปรียบเทียบระบบอัดน้ำยา vs ระบบเหยื่อ พร้อมปุ่มกดทักแชทสอบถามราคาทันที',
+                    weeks: [false, true, true, false]
+                },
+                {
+                    id: 'rm_4',
+                    campaign: 'TikTok คลิปหน้างานจริง',
+                    detail: 'ลงคลิปสั้นทีมช่างเข้าสำรวจและอัดน้ำยาหน้างานจริง เน้นความสะอาด ปลอดภัย "วางใจเรา เบาใจคุณ"',
+                    weeks: [false, true, false, true]
+                },
+                {
+                    id: 'rm_5',
+                    campaign: 'ลงพื้นที่หมู่บ้านจัดสรร',
+                    detail: 'แจกใบปลิวและติดสติกเกอร์ประชาสัมพันธ์ตามตู้จดหมายหมู่บ้านจัดสรรและทาวน์โฮมในพื้นที่เป้าหมาย',
+                    weeks: [true, false, true, false]
+                }
+            ]
+        };
+
+        const COLOR_PALETTE = ['#F97316', '#10B981', '#0F172A', '#F59E0B', '#64748B', '#3B82F6', '#EC4899', '#8B5CF6', '#14B8A6'];
+
+        let appState = loadState();
+        let funnelChartInstance = null;
+        let budgetChartInstance = null;
+        let toastTimer = null;
+
+        // =========================================================================
+        // 2. การจัดการ localStorage และการแจ้งเตือน (Toast)
+        // =========================================================================
+        function loadState() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && parsed.metrics && Array.isArray(parsed.channels) && Array.isArray(parsed.roadmap)) {
+                        return parsed;
+                    }
+                }
+            } catch (e) {
+                console.error('Error loading state:', e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+
+        function saveState(showNotify = false) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                if (showNotify) {
+                    showToast('บันทึกข้อมูลลงเบราว์เซอร์เรียบร้อยแล้ว');
+                }
+            } catch (e) {
+                console.error('Error saving state:', e);
+            }
+        }
+
+        function showToast(message) {
+            const toast = document.getElementById('toastBox');
+            const msgEl = document.getElementById('toastMessage');
+            msgEl.textContent = message;
+            toast.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 2200);
+        }
+
+        // แปลงข้อความตัวเลขที่กรอกอิสระให้เป็นตัวเลขที่คำนวณได้ (รองรับการลบจนว่าง หรือพิมพ์จุดทศนิยมค้างไว้)
+        function parseFreeNumber(val) {
+            if (val === null || val === undefined) return 0;
+            const cleaned = String(val).replace(/,/g, '').trim();
+            if (cleaned === '' || cleaned === '.' || cleaned === '-') return 0;
+            const num = parseFloat(cleaned);
+            return isNaN(num) ? 0 : num;
+        }
+
+        const formatTHB = (num) => {
+            if (!isFinite(num) || isNaN(num)) return '฿0';
+            return '฿' + Math.round(num).toLocaleString('th-TH');
+        };
+
+        const formatNum = (num) => {
+            if (!isFinite(num) || isNaN(num)) return '0';
+            // แสดงทศนิยม 1 ตำแหน่งเฉพาะกรณีที่ไม่ใช่จำนวนเต็มและค่าน้อยกว่า 100
+            if (num % 1 !== 0 && num < 100) {
+                return num.toLocaleString('th-TH', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+            }
+            return Math.round(num).toLocaleString('th-TH');
+        };
+
+        // =========================================================================
+        // 3. การคำนวณ KPI & อัปเดตกราฟทั้งหมด
+        // =========================================================================
+        function calculateAndRenderAll() {
+            const cpc = parseFreeNumber(appState.metrics.cpc);
+            const leadRate = parseFreeNumber(appState.metrics.leadRate) / 100;
+            const surveyRate = parseFreeNumber(appState.metrics.surveyRate) / 100;
+            const closeRate = parseFreeNumber(appState.metrics.closeRate) / 100;
+            const dealValue = parseFreeNumber(appState.metrics.dealValue);
+            const jobCost = parseFreeNumber(appState.metrics.jobCost);
+
+            // รวมงบประมาณจากทุกช่องทาง
+            const totalBudget = appState.channels.reduce((sum, ch) => sum + parseFreeNumber(ch.budget), 0);
+
+            // คำนวณ Funnel
+            const clicks = cpc > 0 ? (totalBudget / cpc) : 0;
+            const leads = clicks * leadRate;
+            const surveys = leads * surveyRate;
+            const deals = surveys * closeRate;
+
+            // คำนวณการเงิน
+            const revenue = deals * dealValue;
+            const totalJobCost = deals * jobCost;
+            const netProfit = revenue - totalBudget - totalJobCost;
+            const cac = deals > 0 ? (totalBudget / deals) : 0;
+            const roas = totalBudget > 0 ? (revenue / totalBudget) : 0;
+
+            // อัปเดตการ์ดผลลัพธ์
+            document.getElementById('outBudget').textContent = formatTHB(totalBudget);
+            document.getElementById('tableTotalBudget').textContent = formatTHB(totalBudget);
+            document.getElementById('outRevenue').textContent = formatTHB(revenue);
+            document.getElementById('outROAS').textContent = roas.toFixed(2) + 'x';
+            
+            const profitEl = document.getElementById('outProfit');
+            profitEl.textContent = (netProfit < 0 ? '-' : '') + formatTHB(Math.abs(netProfit));
+            profitEl.className = netProfit >= 0 
+                ? 'text-lg sm:text-xl font-bold text-emerald-700 mt-0.5' 
+                : 'text-lg sm:text-xl font-bold text-red-600 mt-0.5';
+
+            document.getElementById('outCAC').textContent = formatTHB(cac);
+
+            // อัปเดตตัวเลข Funnel 4 ขั้นตอน
+            document.getElementById('outClicks').textContent = formatNum(clicks);
+            document.getElementById('outLeads').textContent = formatNum(leads);
+            document.getElementById('outSurveys').textContent = formatNum(surveys);
+            document.getElementById('outDeals').textContent = formatNum(deals) + ' ราย';
+
+            // อัปเดตเปอร์เซ็นต์ในตารางงบประมาณโดยไม่สร้าง input ใหม่ (เพื่อไม่ให้เคอร์เซอร์หลุดเวลาพิมพ์)
+            appState.channels.forEach((ch, idx) => {
+                const pctEl = document.getElementById(`ch_pct_${idx}`);
+                if (pctEl) {
+                    const b = parseFreeNumber(ch.budget);
+                    const pct = totalBudget > 0 ? ((b / totalBudget) * 100).toFixed(1) : '0.0';
+                    pctEl.textContent = pct + '%';
+                }
+            });
+
+            updateFunnelChart([
+                Number(clicks.toFixed(1)),
+                Number(leads.toFixed(1)),
+                Number(surveys.toFixed(1)),
+                Number(deals.toFixed(1))
+            ]);
+            updateBudgetChart();
+        }
+
+        function updateFunnelChart(dataArr) {
+            const ctx = document.getElementById('funnelChart').getContext('2d');
+            if (funnelChartInstance) {
+                funnelChartInstance.data.datasets[0].data = dataArr;
+                funnelChartInstance.update('none');
+            } else {
+                funnelChartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: [
+                            '1. คลิกเข้าชม (Clicks)',
+                            '2. ทักแชท / โทร (Leads)',
+                            '3. นัดดูหน้างาน (Surveys)',
+                            '4. ปิดงานได้ (Closed Deals)'
+                        ],
+                        datasets: [{
+                            label: 'จำนวน (คน / ราย)',
+                            data: dataArr,
+                            backgroundColor: ['#0F172A', '#F97316', '#EA580C', '#10B981'],
+                            borderRadius: 8,
+                            barThickness: 26
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: '#0F172A',
+                                titleFont: { family: 'Prompt', size: 13 },
+                                bodyFont: { family: 'Prompt', size: 13 },
+                                callbacks: {
+                                    label: (ctx) => ` จำนวน: ${Number(ctx.raw).toLocaleString('th-TH')} รายการ`
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                grid: { color: '#F1F5F9' },
+                                ticks: { font: { family: 'Prompt', size: 11 } }
+                            },
+                            y: {
+                                grid: { display: false },
+                                ticks: {
+                                    font: { family: 'Prompt', size: 12, weight: '600' },
+                                    color: '#0F172A'
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        function updateBudgetChart() {
+            const ctx = document.getElementById('budgetChart').getContext('2d');
+            const labels = appState.channels.map(c => c.name.split(' (')[0] || 'ช่องทางใหม่');
+            const values = appState.channels.map(c => parseFreeNumber(c.budget));
+            const colors = appState.channels.map(c => c.color);
+
+            if (budgetChartInstance) {
+                budgetChartInstance.data.labels = labels;
+                budgetChartInstance.data.datasets[0].data = values;
+                budgetChartInstance.data.datasets[0].backgroundColor = colors;
+                budgetChartInstance.update('none');
+            } else {
+                budgetChartInstance = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            data: values,
+                            backgroundColor: colors,
+                            borderWidth: 2,
+                            borderColor: '#FFFFFF',
+                            hoverOffset: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '62%',
+                        plugins: {
+                            legend: {
+                                position: 'right',
+                                labels: {
+                                    font: { family: 'Prompt', size: 11 },
+                                    boxWidth: 12,
+                                    padding: 10
+                                }
+                            },
+                            tooltip: {
+                                backgroundColor: '#0F172A',
+                                titleFont: { family: 'Prompt', size: 12 },
+                                bodyFont: { family: 'Prompt', size: 12 },
+                                callbacks: {
+                                    label: (ctx) => ` งบประมาณ: ฿${Number(ctx.raw).toLocaleString('th-TH')}`
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // =========================================================================
+        // 4. การสร้างและแก้ไขตารางช่องทางงบประมาณ (ส่วนซ้ายล่าง)
+        // =========================================================================
+        function renderChannelTable() {
+            const tbody = document.getElementById('channelTableBody');
+            const totalBudget = appState.channels.reduce((sum, ch) => sum + parseFreeNumber(ch.budget), 0);
+            tbody.innerHTML = '';
+
+            appState.channels.forEach((ch, idx) => {
+                const b = parseFreeNumber(ch.budget);
+                const pct = totalBudget > 0 ? ((b / totalBudget) * 100).toFixed(1) : '0.0';
+
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+                tr.innerHTML = `
+                    <td class="py-2 px-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-3 h-3 rounded-full shrink-0" style="background-color: ${ch.color}"></span>
+                            <input type="text" value="${escapeHtml(ch.name)}"
+                                oninput="onChannelNameInput(${idx}, this.value)"
+                                class="w-full bg-transparent border-b border-transparent hover:border-slate-300 focus:border-brand-orange focus:bg-orange-50/40 px-1 py-0.5 text-slate-800 font-medium focus:outline-none rounded">
+                        </div>
+                    </td>
+                    <td class="py-2 px-2 text-right">
+                        <input type="text" inputmode="decimal" value="${escapeHtml(ch.budget)}"
+                            oninput="onChannelBudgetInput(${idx}, this.value)"
+                            placeholder="0"
+                            class="w-24 text-right px-2 py-1 bg-white border border-slate-300 rounded-lg font-bold text-brand-navy focus:outline-none focus:border-brand-orange focus:ring-2 focus:ring-brand-orange/20">
+                    </td>
+                    <td id="ch_pct_${idx}" class="py-2 px-2 text-right text-slate-500 font-medium text-xs">${pct}%</td>
+                    <td class="py-2 px-1 text-center no-print">
+                        <button onclick="deleteChannel(${idx})" title="ลบช่องทางนี้" class="text-slate-400 hover:text-red-500 transition p-1">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function onChannelNameInput(idx, val) {
+            appState.channels[idx].name = val;
+            saveState(false);
+            updateBudgetChart();
+        }
+
+        function onChannelBudgetInput(idx, val) {
+            // อนุญาตให้พิมพ์เฉพาะตัวเลขและจุดทศนิยมได้อย่างอิสระ
+            const sanitized = val.replace(/[^0-9.]/g, '');
+            appState.channels[idx].budget = sanitized;
+            saveState(false);
+            calculateAndRenderAll();
+        }
+
+        function addChannel() {
+            const nextColor = COLOR_PALETTE[appState.channels.length % COLOR_PALETTE.length];
+            appState.channels.push({
+                id: 'ch_' + Date.now(),
+                name: 'ช่องทางใหม่ (คลิกแก้ชื่อ)',
+                budget: '1000',
+                color: nextColor
+            });
+            saveState(true);
+            renderChannelTable();
+            calculateAndRenderAll();
+        }
+
+        function deleteChannel(idx) {
+            if (appState.channels.length <= 1) {
+                showToast('ต้องมีช่องทางการตลาดอย่างน้อย 1 ช่องทาง');
+                return;
+            }
+            appState.channels.splice(idx, 1);
+            saveState(true);
+            renderChannelTable();
+            calculateAndRenderAll();
+        }
+
+        // =========================================================================
+        // 5. การสร้างและแก้ไขตารางแผนงานรายสัปดาห์ W1-W4 (ส่วนขวาล่าง)
+        // =========================================================================
+        function renderRoadmapTable() {
+            const tbody = document.getElementById('roadmapTableBody');
+            tbody.innerHTML = '';
+
+            appState.roadmap.forEach((item, idx) => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50 transition';
+
+                const weekButtons = item.weeks.map((isActive, wIdx) => `
+                    <td class="py-2.5 px-1.5 text-center">
+                        <button onclick="toggleRoadmapWeek(${idx}, ${wIdx})"
+                            title="คลิกเพื่อเลือก/ยกเลิกสัปดาห์ที่ ${wIdx + 1}"
+                            class="w-9 h-8 rounded-lg transition flex items-center justify-center mx-auto font-bold text-xs ${
+                                isActive 
+                                ? 'bg-brand-orange text-white shadow-sm hover:bg-brand-darkOrange' 
+                                : 'bg-slate-100 text-slate-300 hover:bg-slate-200'
+                            }">
+                            ${isActive ? '<i class="fa-solid fa-check"></i>' : '-'}
+                        </button>
+                    </td>
+                `).join('');
+
+                tr.innerHTML = `
+                    <td class="py-2.5 px-3 align-top">
+                        <input type="text" value="${escapeHtml(item.campaign)}"
+                            oninput="onRoadmapCampaignInput(${idx}, this.value)"
+                            class="w-full font-bold text-brand-navy bg-orange-50/70 border border-orange-200/80 rounded-lg px-2 py-1 text-xs focus:outline-none focus:border-brand-orange">
+                    </td>
+                    <td class="py-2.5 px-3 align-top">
+                        <textarea rows="2" oninput="onRoadmapDetailInput(${idx}, this.value)"
+                            class="w-full text-slate-700 bg-transparent border border-transparent hover:border-slate-300 focus:border-brand-orange focus:bg-white rounded-lg px-2 py-1 text-xs leading-relaxed focus:outline-none resize-y">${escapeHtml(item.detail)}</textarea>
+                    </td>
+                    ${weekButtons}
+                    <td class="py-2.5 px-2 text-center align-middle no-print">
+                        <button onclick="deleteRoadmapItem(${idx})" title="ลบแผนงานนี้" class="text-slate-400 hover:text-red-500 transition p-1">
+                            <i class="fa-solid fa-trash-can text-xs"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function onRoadmapCampaignInput(idx, val) {
+            appState.roadmap[idx].campaign = val;
+            saveState(false);
+        }
+
+        function onRoadmapDetailInput(idx, val) {
+            appState.roadmap[idx].detail = val;
+            saveState(false);
+        }
+
+        function toggleRoadmapWeek(idx, wIdx) {
+            appState.roadmap[idx].weeks[wIdx] = !appState.roadmap[idx].weeks[wIdx];
+            saveState(false);
+            renderRoadmapTable();
+        }
+
+        function addRoadmapItem() {
+            appState.roadmap.push({
+                id: 'rm_' + Date.now(),
+                campaign: 'แคมเปญใหม่',
+                detail: 'ระบุรายละเอียดกิจกรรม โปรโมชัน หรือคีย์เวิร์ดที่ต้องการทำ...',
+                weeks: [true, true, false, false]
+            });
+            saveState(true);
+            renderRoadmapTable();
+        }
+
+        function deleteRoadmapItem(idx) {
+            appState.roadmap.splice(idx, 1);
+            saveState(true);
+            renderRoadmapTable();
+        }
+
+        // =========================================================================
+        // 6. การเชื่อมต่อช่องกรอกตัวเลขอิสระส่วนบน & ปุ่ม Reset / Export CSV
+        // =========================================================================
+        function bindMetricInputs() {
+            const inputs = document.querySelectorAll('.free-num-input');
+            inputs.forEach(input => {
+                const key = input.dataset.key;
+                input.value = appState.metrics[key] !== undefined ? appState.metrics[key] : '';
+
+                input.addEventListener('input', (e) => {
+                    // กรองให้เหลือเฉพาะตัวเลขและจุดทศนิยม ทำให้พิมพ์ลื่นไหล ไม่เด้งกลับตอนลบจนว่าง
+                    const raw = e.target.value;
+                    const sanitized = raw.replace(/[^0-9.]/g, '');
+                    if (raw !== sanitized) {
+                        e.target.value = sanitized;
+                    }
+                    appState.metrics[key] = sanitized;
+                    saveState(false);
+                    calculateAndRenderAll();
+                });
+            });
+        }
+
+        function resetAllData() {
+            appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            saveState(false);
+            bindMetricInputs();
+            renderChannelTable();
+            renderRoadmapTable();
+            calculateAndRenderAll();
+            showToast('รีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้นเรียบร้อยแล้ว');
+        }
+
+        function exportToCSV() {
+            let csv = '\uFEFF'; // UTF-8 BOM รองรับภาษาไทยใน Excel 100%
+            csv += 'รายงานแผนการตลาดและจำลองยอดขาย - ห้างหุ้นส่วนจำกัด ซี.ซี. เพสก์ คอนโทรล ("วางใจเรา เบาใจคุณ")\n\n';
+
+            csv += '1. ตัวแปรและผลลัพธ์ KPI & Marketing Funnel\n';
+            csv += 'รายการ,ค่าที่ตั้ง / ผลลัพธ์\n';
+            csv += `ค่าคลิกเฉลี่ย CPC,${appState.metrics.cpc} บาท\n`;
+            csv += `อัตราคนทักแชท/โทร,${appState.metrics.leadRate}%\n`;
+            csv += `อัตรานัดสำรวจหน้างานฟรี,${appState.metrics.surveyRate}%\n`;
+            csv += `อัตราปิดการขาย,${appState.metrics.closeRate}%\n`;
+            csv += `มูลค่าสัญญาเฉลี่ยต่อราย,${appState.metrics.dealValue} บาท\n`;
+            csv += `ต้นทุนน้ำยาและค่าแรงต่องาน,${appState.metrics.jobCost} บาท\n`;
+            csv += `งบโฆษณารวม,${document.getElementById('outBudget').textContent.replace(/,/g, '')}\n`;
+            csv += `จำนวนคลิกโดยประมาณ,${document.getElementById('outClicks').textContent.replace(/,/g, '')}\n`;
+            csv += `คนทักแชท/โทร (Leads),${document.getElementById('outLeads').textContent.replace(/,/g, '')}\n`;
+            csv += `นัดดูหน้างาน (Surveys),${document.getElementById('outSurveys').textContent.replace(/,/g, '')}\n`;
+            csv += `ปิดงานได้ (Closed Deals),${document.getElementById('outDeals').textContent.replace(/,/g, '')}\n`;
+            csv += `ยอดขายรวม (Revenue),${document.getElementById('outRevenue').textContent.replace(/,/g, '')}\n`;
+            csv += `กำไรสุทธิ (Net Profit),${document.getElementById('outProfit').textContent.replace(/,/g, '')}\n`;
+            csv += `ต้นทุนต่อลูกค้า 1 ราย (CAC),${document.getElementById('outCAC').textContent.replace(/,/g, '')}\n`;
+            csv += `ความคุ้มทุน (ROAS),${document.getElementById('outROAS').textContent}\n\n`;
+
+            csv += '2. สัดส่วนงบประมาณการตลาดรายช่องทาง\n';
+            csv += 'ช่องทางการตลาด,งบประมาณ (บาท)\n';
+            appState.channels.forEach(ch => {
+                csv += `"${ch.name.replace(/"/g, '""')}",${parseFreeNumber(ch.budget)}\n`;
+            });
+            csv += '\n';
+
+            csv += '3. แผนปฏิบัติการตลาดรายสัปดาห์ (W1 - W4)\n';
+            csv += 'แคมเปญ / ช่องทาง,รายละเอียดกิจกรรม,W1,W2,W3,W4\n';
+            appState.roadmap.forEach(rm => {
+                const wStr = rm.weeks.map(w => w ? 'ทำ' : '-').join(',');
+                csv += `"${rm.campaign.replace(/"/g, '""')}","${rm.detail.replace(/"/g, '""')}",${wStr}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'CC_Pest_Control_Marketing_Chart.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('ส่งออกไฟล์ CSV ภาษาไทยสำเร็จ');
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // เริ่มต้นทำงานเมื่อโหลดหน้าเว็บเสร็จ
+        window.onload = function() {
+            bindMetricInputs();
+            renderChannelTable();
+            renderRoadmapTable();
+            calculateAndRenderAll();
+        };
+    </script>
+</body>
+</html>
